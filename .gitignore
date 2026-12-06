@@ -232,3 +232,15 @@ SPRINT_PLAN.md
 
 # Eval diagnostic outputs
 eval/results/
+
+
+# Stray local files
+FETCH_HEAD
+out_*.json
+
+# Eval output: ignore runs, keep the published bake-off and the two runs it cites
+eval/results/*
+!eval/results/.gitkeep
+!eval/results/bakeoffsummary.md
+!eval/results/2026-12-06_202722_eval.json
+!eval/results/2026-12-06_211415_eval.json
