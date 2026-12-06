@@ -78,7 +78,8 @@ Logs in → parse → redact secrets → mine templates (Drain3)
 
 ## Model Selection
 
-logtldr uses [LiteLLM](https://github.com/BerriAI/litellm) for model routing. Any supported provider works.
+# Faster but less accurate local model (68% vs 84% in our eval)
+logtldr config set-model ollama/qwen2.5:7b
 
 ### Bake-Off Results
 
@@ -191,6 +192,20 @@ cd logtldr
 pip install -e ".[dev]"
 pytest
 ```
+
+## Benchmarks
+
+Evaluated on 30 hand-labelled cases (Kubernetes, CI/CD, infrastructure), running locally
+on a laptop (RTX 2050, 4 GB VRAM). Full details: [bake-off summary](eval/results/bakeoffsummary.md).
+
+| Model | Accuracy | Healthy logs (false positives) | Unknown cases (made-up cause) | Cost |
+|---|---|---|---|---|
+| `ollama/llama3.1:8b` (default) | **84%** (21/25) | 4/4 (0) | 3/5 (2) | free |
+| `ollama/qwen2.5:7b` | 68% (17/25) | 4/4 (0) | 3/5 (2) | free |
+
+- **Accuracy** counts a diagnosis as correct only if it cites the right log lines, with every quote found verbatim in the log. The wording of the explanation itself is not graded.
+- **Healthy logs** were never flagged as broken by either model.
+- **Known gap:** on 2 of 5 cases built to contain only symptoms (timeouts, retries), both models still suggested a cause. Improving this is the next priority.
 
 CI runs `pytest`, `ruff`, and `mypy` on every push (Python 3.11 and 3.12).
 
