@@ -154,6 +154,12 @@ class _Parser(argparse.ArgumentParser):
         self.print_usage(sys.stderr)
         self.exit(1, f"{self.prog}: error: {message}\n")
 
+def _get_version() -> str:
+    try:
+        return pkg_version("logtldr")
+    except PackageNotFoundError:
+        return "0.1.0"
+
 
 def _get_version() -> str:
     try:
@@ -283,6 +289,10 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(render_terminal(final_summary))
 
     return 0
+
+def _entry() -> None:
+    """Console-script entry point for setuptools."""
+    sys.exit(main())
 
 
 def _entry() -> None:

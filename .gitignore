@@ -224,15 +224,12 @@ __marimo__/
 # Local planning docs (README stays tracked)
 ARCHITECTURE.md
 PRD.md
-SPRINT_PLAN.md
 
+
+SPRINT_PLAN.md
 
 # Allow eval case logs
 !eval/cases/**/*.log
-
-# Eval diagnostic outputs
-eval/results/
-
 
 # Stray local files
 FETCH_HEAD
