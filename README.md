@@ -77,7 +77,7 @@ Check next:
 Save your preferred model and API keys so you don't have to type them every time.
 
 ```bash
-# Set a default model
+# Faster but less accurate local model (68% vs 84% in our eval)
 logtldr config set-model ollama/qwen2.5:7b
 
 # Or use a cloud model
@@ -105,9 +105,9 @@ logtldr [OPTIONS] [FILE]
 |---|---|
 | `FILE` | Log file to analyze. Omit to read from stdin (pipe). |
 | `--model NAME` | LLM model to use (overrides saved config). |
-| `--local` | Force local mode (Ollama only). |
+| `--local` | Force local mode (Ollama only), even with `--model`. |
 | `--json` | Output as JSON instead of colored terminal summary. |
-| `--yes` | Skip the cloud API confirmation prompt. |
+| `--yes` | Confirm sending logs to a cloud API. |
 | `--version` | Print version and exit. |
 | `config show` | Show saved configuration. |
 | `config set-model NAME` | Save a default model. |
@@ -116,7 +116,7 @@ logtldr [OPTIONS] [FILE]
 
 ## Using Cloud Models
 
-By default, logtldr uses your local Ollama. To use a cloud model, you need two things:
+By default, logtldr uses your local Ollama (`ollama/llama3.1:8b` on `localhost:11434`). To use a cloud model, you need two things:
 
 **1. An API key** — set it as an environment variable or save it:
 
@@ -138,15 +138,33 @@ logtldr --model groq/llama-3.3-70b-versatile --yes app.log
 export LOGTLDR_CONFIRM_API=1
 ```
 
+Without `--yes` or the env var, logtldr prints an error and exits. It never prompts interactively, so piped input never blocks.
+
 Supported providers: `ollama/`, `groq/`, `openai/`, `anthropic/`, `gemini/`, `openrouter/`, `xai/`.
 
 ## Privacy & Security
 
-**Secrets are stripped before anything reaches a model** — local or cloud. The redactor catches AWS keys, JWTs, database URLs, Slack tokens, IP addresses, emails, and environment variable assignments. Each secret is replaced with a stable placeholder (`token_1`, `host_1`) so the model can still reason about structure.
+**Local mode is the default.** No flags needed, no data leaves your machine. `--local` and `ollama/` models only accept `localhost` endpoints, and this is tested with all network sockets blocked ([`tests/test_llm_gateway_local.py`](tests/test_llm_gateway_local.py)).
 
-Redaction is tested in CI with real token formats. See [`tests/test_redaction_leaks.py`](tests/test_redaction_leaks.py).
+**Works fully offline.** The tokenizer used to fit logs into the model's context ships with the install (via `litellm`), so logtldr never downloads anything at runtime. If it can't be loaded for any reason, logtldr falls back to approximate token counts and says so on stderr.
 
-**Local mode is the default.** No flags needed, no data leaves your machine. Cloud mode requires `--yes` or `LOGTLDR_CONFIRM_API=1` — logtldr never prompts interactively, so piped input never blocks.
+**Secrets are stripped before anything reaches a model** — local or cloud. The redactor catches:
+
+- API keys and tokens: AWS (`AKIA...`), OpenAI (`sk-...`), GitHub (`ghp_...`, `github_pat_...`), Slack (`xoxb-...`), JWTs, `Bearer` tokens
+- Credentials in key/value form: `password=...`, `api_key: ...`, `"token": "..."` (the key name stays visible, only the value is replaced)
+- Private key blocks (`-----BEGIN ... PRIVATE KEY-----`), including multi-line ones
+- Database URLs, environment variable assignments, IPv4/IPv6 addresses and emails
+
+Each secret becomes a stable placeholder (`ip_1`, `env_var_1`, `secret_kv_1`, …), so the model can still reason about structure without seeing real values. Redaction is tested in CI with every supported format ([`tests/test_redaction_leaks.py`](tests/test_redaction_leaks.py)).
+
+**Tracing is off unless you turn it on.** For debugging cloud runs, logtldr can send traces to [Langfuse](https://langfuse.com). It only does so when you opt in, never in local mode, and it tells you on stderr when it's on:
+
+```bash
+pip install "logtldr[tracing]"
+export LOGTLDR_TRACING=1     # plus your usual LANGFUSE_* keys
+```
+
+Traces contain the redacted prompt and the model's response, never your original log lines.
 
 ## How It Works
 
@@ -169,14 +187,24 @@ The pipeline is designed so the AI proposes and deterministic code verifies:
 
 ## Benchmarks
 
-Evaluated on 20 cases (Kubernetes, CI/CD, infrastructure):
+Evaluated on 30 hand-labelled cases (Kubernetes, CI/CD, infrastructure), running locally
+on a laptop (RTX 2050, 4 GB VRAM). Full details: [bake-off summary](eval/results/bakeoffsummary.md).
 
-| Model | Accuracy | False Positives | Avg Latency | Cost |
+| Model | Accuracy | Healthy logs (false positives) | Unknown cases (made-up cause) | Cost |
 |---|---|---|---|---|
-| `ollama/qwen2.5:7b` | 83% (15/18) | 0 | 46s | free |
-| `ollama/llama3.1:8b` | 83% (15/18) | 0 | 55s | free |
+| `ollama/llama3.1:8b` (default) | **84%** (21/25) | 4/4 (0) | 3/5 (2) | free |
+| `ollama/qwen2.5:7b` | 68% (17/25) | 4/4 (0) | 3/5 (2) | free |
 
-Both models correctly identified the healthy log (no false positives) and refused to guess on ambiguous cases. JSON output was valid 100% of the time.
+- **Accuracy** counts a diagnosis as correct only if it cites the right log lines, with every quote found verbatim in the log. The wording of the explanation itself is not graded.
+- **Healthy logs** were never flagged as broken by either model.
+- **Known gap:** on 2 of 5 cases built to contain only symptoms (timeouts, retries), both models still suggested a cause. Improving this is the next priority.
+
+## Roadmap
+
+- **Markdown renderer** (`--markdown`) for pasting into Slack / Notion
+- **GitHub Action** — run logtldr automatically on failed CI
+- **Multi-pod mode** — merge logs from multiple pods before summarizing
+- **`--verbose`** — show the full pipeline trace
 
 ## Development
 
@@ -187,7 +215,7 @@ pip install -e ".[dev]"
 pytest
 ```
 
-205 tests cover the full pipeline. CI runs pytest, ruff, and mypy on every push.
+CI runs `pytest`, `ruff`, and `mypy` on every push. See [CONTRIBUTING.md](CONTRIBUTING.md) for the branch and release process.
 
 ## License
 

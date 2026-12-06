@@ -24,7 +24,7 @@ from logtldr.llm_gateway import LLMGateway
 from logtldr.models import FinalSummary, LLMResponse
 from logtldr.parse import parse
 from logtldr.redaction import redact
-from logtldr.refuse_gate import check_refuse_gate
+from logtldr.refuse_gate import check_refuse_gate, describe_refusal
 from logtldr.renderer import render_json, render_terminal
 from logtldr.rules_engine import apply_rules
 
@@ -154,12 +154,6 @@ class _Parser(argparse.ArgumentParser):
         self.print_usage(sys.stderr)
         self.exit(1, f"{self.prog}: error: {message}\n")
 
-def _get_version() -> str:
-    try:
-        return pkg_version("logtldr")
-    except PackageNotFoundError:
-        return "0.1.0"
-
 
 def _get_version() -> str:
     try:
@@ -229,7 +223,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     if gate_status != "proceed":
         final_summary = FinalSummary(
             status=gate_status,
-            verdict=f"Refused by gate. Stats: {stats}"
+            refusal_reason=describe_refusal(gate_status, stats),
         )
     else:
         # 7. COMPRESS → PROMPT → LLM GATEWAY
@@ -289,11 +283,6 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(render_terminal(final_summary))
 
     return 0
-
-def _entry() -> None:
-    """Console-script entry point for setuptools."""
-    sys.exit(main())
-
 
 def _entry() -> None:
     """Console-script entry point for setuptools."""

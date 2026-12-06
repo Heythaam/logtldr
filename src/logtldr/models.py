@@ -207,6 +207,10 @@ class FinalSummary(BaseModel):
         ..., description='"ok" | "nothing_unusual" | "not_enough_signal"'
     )
     verdict: Optional[str] = None
+    refusal_reason: Optional[str] = Field(
+        None,
+        description="Set only by the refuse gate: why logtldr stopped before the LLM, in plain words",
+    )
     hypotheses: Optional[List[Hypothesis]] = Field(
         None, description="Top shown in terminal; all in --json"
     )

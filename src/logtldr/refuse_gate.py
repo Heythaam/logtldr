@@ -33,11 +33,15 @@ def check_refuse_gate(
     error_count = sum(1 for line in lines if line.level in ("ERROR", "FATAL"))
     warning_count = sum(1 for line in lines if line.level == "WARN")
 
+    is_ci = any(line.source_format in _CI_FORMATS for line in lines)
+    min_lines = 5 if is_ci else 15
+
     stats = {
         "total_lines": total_lines,
         "parseable_lines": parseable_lines,
         "error_count": error_count,
         "warning_count": warning_count,
+        "min_lines": min_lines,
     }
 
     # 1. Absolute minimum — need at least a few lines
@@ -61,3 +65,40 @@ def check_refuse_gate(
             return "not_enough_signal", stats
 
     return "proceed", stats
+
+def _count(n: int, word: str) -> str:
+    """'1 error', '3 errors'."""
+    return f"{n} {word}" if n == 1 else f"{n} {word}s"
+
+
+def describe_refusal(status: str, stats: dict[str, int]) -> str:
+    """Explain in one sentence why the gate stopped before the LLM (LT-54).
+
+    Mirrors the checks in check_refuse_gate, in the same order.
+    """
+    total = stats.get("total_lines", 0)
+    errors = stats.get("error_count", 0)
+    warnings = stats.get("warning_count", 0)
+    min_lines = stats.get("min_lines", 15)
+
+    if status == "nothing_unusual":
+        return (
+            f"Nothing unusual in {_count(total, 'line')}: "
+            "no new patterns, first-time errors or frequency spikes."
+        )
+
+    if total < 3:
+        return f"Not enough signal: only {_count(total, 'line')}. Need at least 3 lines."
+
+    if total < min_lines:
+        return (
+            f"Not enough signal: {_count(total, 'line')}, {_count(errors, 'error')}, "
+            f"{_count(warnings, 'warning')}. Need at least {min_lines} lines; "
+            "try a longer time window."
+        )
+
+    parseable = stats.get("parseable_lines", 0)
+    return (
+        f"Not enough signal: only {parseable} of {_count(total, 'line')} look like log entries, "
+        "and none are errors or warnings. Is this the right file?"
+    )

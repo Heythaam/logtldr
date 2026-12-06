@@ -1,6 +1,8 @@
 """Tests for the eval scorer (LT-21)."""
 
-from eval.scorer import ExpectedOutcome, score_case, score_run
+import pytest
+
+from eval.scorer import MIN_SNIPPET_CHARS, ExpectedOutcome, score_case, score_run
 from logtldr.models import Citation, FinalSummary, Hypothesis, LogLine
 
 
@@ -152,3 +154,31 @@ def test_no_evidence_line_ids_skips_overlap_check() -> None:
     score = score_case(no_evidence, summary, LINES)
     assert score.correct  # no evidence_line_ids = skip overlap check
     assert score.evidence_overlap  # treated as pass
+
+# ── LT-50: scorer mirrors the LT-44 citation rule ───────────────────
+
+
+
+
+@pytest.mark.parametrize("snippet", ["", " ", "e", "ERROR", "  space  "])
+def test_trivial_snippet_is_not_a_valid_citation(snippet: str) -> None:
+    """An empty or tiny snippet matches any line, so it must not count as evidence."""
+    summary = _summary("Runner disk ran out of space", [Citation(line_id=2, snippet=snippet)])
+    score = score_case(DISK_FULL, summary, LINES)
+    assert not score.citations_valid
+    assert not score.correct
+
+
+def test_scorer_threshold_matches_pipeline() -> None:
+    """The eval keeps its own copy of the rule; it must not drift from the pipeline's."""
+    from logtldr import citation_validator
+
+    pipeline_min = getattr(citation_validator, "MIN_SNIPPET_CHARS", None)
+    if pipeline_min is None:
+        pytest.skip("pipeline has no MIN_SNIPPET_CHARS yet (LT-44 not merged)")
+    assert MIN_SNIPPET_CHARS == pipeline_min
+
+
+def test_padded_real_snippet_is_valid() -> None:
+    summary = _summary("Runner disk ran out of space", [Citation(line_id=2, snippet="  No space left  ")])
+    assert score_case(DISK_FULL, summary, LINES).citations_valid

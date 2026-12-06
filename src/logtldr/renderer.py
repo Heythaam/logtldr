@@ -73,6 +73,12 @@ def format_verdict(summary: FinalSummary) -> str:
 
         return f"Evidence points to {cause}, confidence: {top_hyp.confidence}"
 
+    # Gate refusals carry their own plain-language reason (LT-54). Other
+    # not_enough_signal results (e.g. citations rejected) keep the generic
+    # sentence, so a rejected LLM claim in summary.verdict is never shown.
+    elif summary.status in ("nothing_unusual", "not_enough_signal") and summary.refusal_reason:
+        return summary.refusal_reason
+
     elif summary.status == "nothing_unusual":
         return "Nothing unusual detected in the logs."
 
@@ -152,7 +158,9 @@ def _render_terminal_plain(summary: FinalSummary) -> str:
     lines.append(f"Status: {summary.status}")
 
     verdict = format_verdict(summary)
-    lines.append(_truncate(f"Verdict: {verdict}"))
+    # Wrap, don't truncate: cutting the verdict loses the part users need
+    # (the refusal reason, or "confidence: ..." at the end of a diagnosis).
+    lines.append(_wrap(f"Verdict: {verdict}", width=MAX_WIDTH, indent=" " * len("Verdict: ")))
 
     # For healthy/not_enough_signal, keep it minimal
     if summary.status in ("nothing_unusual", "not_enough_signal"):

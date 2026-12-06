@@ -15,9 +15,11 @@ Case kinds, derived from the expected status:
   Correct = status "not_enough_signal"; status "ok" counts as fabricated.
 
 Citations are re-checked against the redacted lines with the same rule as
-logtldr.citation_validator (line exists, snippet is a substring of
-redacted_text) instead of trusting the pipeline's own citation_valid flag:
-the eval must not take the system's word for the thing it is grading.
+logtldr.citation_validator (line exists, stripped snippet is at least
+MIN_SNIPPET_CHARS long and is a substring of redacted_text) instead of
+trusting the pipeline's own citation_valid flag: the eval must not take the
+system's word for the thing it is grading. The rule is duplicated here on
+purpose, for the same reason.
 """
 
 from dataclasses import dataclass, field
@@ -149,9 +151,18 @@ class ScoreReport:
         }
 
 
+# Same threshold as logtldr.citation_validator (LT-44), kept independent.
+MIN_SNIPPET_CHARS = 8
+
+
 def _citation_ok(citation: Citation, line_dict: dict[int, LogLine]) -> bool:
     line = line_dict.get(citation.line_id)
-    return line is not None and citation.snippet in line.redacted_text
+    snippet = citation.snippet.strip()
+    return (
+        line is not None
+        and len(snippet) >= MIN_SNIPPET_CHARS
+        and snippet in line.redacted_text
+    )
 
 
 def _citations_valid(hypothesis: Hypothesis, lines: list[LogLine]) -> bool:
