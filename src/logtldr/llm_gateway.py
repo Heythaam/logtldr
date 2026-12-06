@@ -3,12 +3,12 @@
 import importlib.util
 import os
 import sys
-from typing import Any, TypeVar
+from typing import Any, Optional, TypeVar
 from urllib.parse import urlparse
 
 import httpx
 import litellm
-from pydantic import BaseModel
+from pydantic import BaseModel, ValidationError
 
 from logtldr.config import Config
 from logtldr.models import CompressedView
@@ -27,6 +27,47 @@ def tracing_requested() -> bool:
 
 def _langfuse_installed() -> bool:
     return importlib.util.find_spec(_LANGFUSE) is not None
+
+
+MAX_ATTEMPTS = 3
+
+
+class LLMCallError(RuntimeError):
+    """The LLM call itself failed (auth, network, limits). Retrying won't help."""
+
+
+def _is_provider_error(exc: Exception) -> bool:
+    """True for errors raised by LiteLLM / the provider SDK / HTTP, not bugs in our code."""
+    module = type(exc).__module__
+    return module.startswith(("litellm", "openai", "httpx", "httpcore"))
+
+
+def _explain(exc: Exception, model: str) -> str:
+    """A short, actionable message for a failed LLM call."""
+    provider, _, name = model.partition("/")
+    if isinstance(exc, (litellm.AuthenticationError, litellm.PermissionDeniedError)):
+        return f"{provider} rejected the API key. Set a valid one with: logtldr config set-key {provider}"
+    if isinstance(exc, litellm.ContextWindowExceededError):
+        return f"the log is too large for {model}. Try a shorter log or a model with a bigger context."
+    if isinstance(exc, litellm.RateLimitError):
+        return f"{provider} rate limit or quota reached. Wait a moment and retry, or use a shorter log."
+    if isinstance(exc, litellm.NotFoundError):
+        hint = f" Pull it first: ollama pull {name}" if provider == "ollama" else ""
+        return f"model {model} was not found.{hint}"
+    if isinstance(exc, (litellm.APIConnectionError, litellm.Timeout)):
+        hint = " Is Ollama running? Start it with: ollama serve" if provider == "ollama" \
+            else " Check your network connection."
+        return f"could not reach {provider}.{hint}"
+    if isinstance(exc, (litellm.InternalServerError, litellm.ServiceUnavailableError)):
+        return f"{provider} is having problems right now. Try again later."
+    return f"{provider} returned an error: {exc}"
+
+
+def _json_schema_unsupported(exc: Exception) -> bool:
+    """True if the provider rejected the json_schema response format itself."""
+    if isinstance(exc, (litellm.ContextWindowExceededError, litellm.ContentPolicyViolationError)):
+        return False
+    return isinstance(exc, (litellm.BadRequestError, litellm.UnprocessableEntityError))
 
 
 class LLMGateway:
@@ -55,6 +96,8 @@ class LLMGateway:
             litellm.api_key = config.api_key
 
         self.tracing = self._configure_tracing()
+        # Flipped to False the first time a provider rejects json_schema
+        self._json_schema_ok = True
 
     def _configure_tracing(self) -> bool:
         """Turn Langfuse tracing on only if the user opted in (LT-47).
@@ -120,65 +163,77 @@ class LLMGateway:
 
 
     def call_summarize(self, compressed_view: CompressedView, schema: type[T]) -> T:
+        """Ask the LLM for a summary, retrying only when its answer is unusable.
+
+        Invalid JSON, a schema mismatch or an empty reply are retried (up to
+        MAX_ATTEMPTS) with the bad reply fed back so the model can correct it.
+        Any failure of the call itself (bad key, rate limit, network, missing
+        model) raises LLMCallError immediately: retrying would only repeat it.
+        """
         messages = build_messages(compressed_view)
-        is_ollama = self.model.startswith("ollama/")
+        problem = "no attempts made"
 
-        for attempt in range(3):
-            raw_text = None
+        for _attempt in range(MAX_ATTEMPTS):
             try:
-                if is_ollama:
-                    # Ollama: skip json_schema (always fails), go straight to JSON mode
-                    response = litellm.completion(
-                        model=self.model,
-                        messages=messages,
-                        temperature=self.config.temperature,
-                        **self._get_ollama_params(),
-                    )
-                    raw_text = response.choices[0].message.content
-                else:
-                    # 1. Try json_schema first (OpenAI/Claude support)
-                    try:
-                        response = litellm.completion(
-                            model=self.model,
-                            messages=messages,
-                            temperature=self.config.temperature,
-                            response_format={
-                                "type": "json_schema",
-                                "json_schema": {"name": "summary", "schema": schema.model_json_schema()}
-                            }
-                        )
-                        raw_text = response.choices[0].message.content
-                    except Exception:
-                        # 2. Fallback: JSON mode + Pydantic validation (older models)
-                        response = litellm.completion(
-                            model=self.model,
-                            messages=messages,
-                            temperature=self.config.temperature,
-                        )
-                        raw_text = response.choices[0].message.content
-
-                if not raw_text:
-                    raise ValueError("Empty response from LLM")
-
-                return schema.model_validate_json(raw_text)
-
+                raw_text = self._complete(messages, schema)
             except Exception as exc:
-                if attempt == 2:
-                    raise RuntimeError(
-                        f"LLM returned invalid JSON after 3 attempts: {exc}"
-                    ) from exc
-                # Feed the bad reply back so the LLM can self-correct
-                if raw_text is not None:
-                    messages = messages + [
-                        {"role": "assistant", "content": raw_text},
-                        {"role": "user", "content": "That was not valid JSON. Return only valid JSON matching the schema."},
-                    ]
+                if _is_provider_error(exc):
+                    raise LLMCallError(_explain(exc, self.model)) from exc
+                raise
 
-        # Unreachable, but keeps mypy happy
-        raise RuntimeError("LLM returned invalid JSON after 3 attempts")
+            if not raw_text:
+                problem = "empty response"
+            else:
+                try:
+                    return schema.model_validate_json(raw_text)
+                except ValidationError as exc:
+                    problem = str(exc)
 
+            # Feed the bad reply back so the LLM can self-correct
+            messages = messages + [
+                {"role": "assistant", "content": raw_text or ""},
+                {"role": "user", "content": "That was not valid JSON. Return only valid JSON matching the schema."},
+            ]
 
-    
+        raise RuntimeError(f"LLM returned invalid JSON after {MAX_ATTEMPTS} attempts: {problem}")
+
+    def _complete(self, messages: list[dict[str, str]], schema: type[T]) -> Optional[str]:
+        """One LLM request. Returns the raw reply text."""
+        if self.model.startswith("ollama/"):
+            # Ollama: json_schema always fails, go straight to plain completion
+            response = litellm.completion(
+                model=self.model,
+                messages=messages,
+                temperature=self.config.temperature,
+                **self._get_ollama_params(),
+            )
+            return response.choices[0].message.content  # type: ignore[no-any-return]
+
+        if self._json_schema_ok:
+            try:
+                response = litellm.completion(
+                    model=self.model,
+                    messages=messages,
+                    temperature=self.config.temperature,
+                    response_format={
+                        "type": "json_schema",
+                        "json_schema": {"name": "summary", "schema": schema.model_json_schema()},
+                    },
+                )
+                return response.choices[0].message.content  # type: ignore[no-any-return]
+            except Exception as exc:
+                if not _json_schema_unsupported(exc):
+                    raise
+                # Provider doesn't support json_schema: remember, use plain mode
+                self._json_schema_ok = False
+
+        response = litellm.completion(
+            model=self.model,
+            messages=messages,
+            temperature=self.config.temperature,
+        )
+        return response.choices[0].message.content  # type: ignore[no-any-return]
+
     def _get_ollama_params(self) -> dict[str, Any]:
         """Ollama-specific parameters."""
         if "ollama" in self.model:
