@@ -2,9 +2,12 @@
 
 import json
 import os
+import subprocess
 import sys
 import time
 from datetime import datetime
+from importlib.metadata import PackageNotFoundError
+from importlib.metadata import version as pkg_version
 from pathlib import Path
 
 import yaml
@@ -45,6 +48,38 @@ def _resolve_view_budget(model: str) -> int:
 # Seconds to sleep between LLM calls (rate-limit cooldown).
 # Groq free tier needs ~65s; Gemini/OpenAI can use 1-5s; local needs 0.
 SLEEP_SECONDS = int(os.environ.get("LOGTLDR_EVAL_SLEEP", "65"))
+
+
+def _git_commit() -> str | None:
+    """Short commit hash of the code being evaluated, plus '-dirty' if uncommitted changes."""
+    try:
+        sha = subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"], cwd=ROOT,
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--", "src"], cwd=ROOT,
+            capture_output=True, text=True, check=True,
+        ).stdout.strip()
+        return f"{sha}-dirty" if dirty else sha
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
+def _run_metadata(model: str, budget: int, n_cases: int) -> dict[str, object]:
+    """Everything needed to reproduce or compare a run."""
+    try:
+        logtldr_version = pkg_version("logtldr")
+    except PackageNotFoundError:
+        logtldr_version = None
+    return {
+        "model": model,
+        "view_budget": budget,
+        "cases": n_cases,
+        "git_commit": _git_commit(),
+        "logtldr_version": logtldr_version,
+        "timestamp": datetime.now().isoformat(timespec="seconds"),
+    }
 
 
 def _resolve_api_key() -> str | None:
@@ -150,7 +185,7 @@ def main() -> None:
     report = score_run(cases_to_score)
 
     # Build enriched results with cause text for debugging
-    result_dict = report.to_dict()
+    result_dict = {"run": _run_metadata(model, budget, len(cases)), **report.to_dict()}
     cases_list: list[dict[str, object]] = result_dict["cases"]  # type: ignore[assignment]
     for case_result, (_expected, summary, _lines) in zip(cases_list, cases_to_score):
         if summary.hypotheses:
@@ -166,7 +201,7 @@ def main() -> None:
 
     # Print summary to console
     print("\n--- EVAL SUMMARY ---")
-    print(f"Model: {model}")
+    print(f"Model: {model}  |  Budget: {budget}  |  Commit: {result_dict['run']['git_commit']}")  # type: ignore[index]
     print(f"Accuracy: {report.accuracy * 100:.1f}%")
     print(f"Diagnosis: {report.diagnosis_correct}/{report.diagnosis_total}")
     print(f"Healthy: {report.healthy_correct}/{report.healthy_total} (False Positives: {report.false_positives})")
