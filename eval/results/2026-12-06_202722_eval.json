@@ -1,0 +1,745 @@
+{
+  "run": {
+    "model": "ollama/qwen2.5:7b",
+    "view_budget": 3000,
+    "cases": 30,
+    "git_commit": "20e7f86",
+    "logtldr_version": "0.1.0",
+    "timestamp": "2026-12-06T20:27:22"
+  },
+  "accuracy": 0.68,
+  "diagnosis": {
+    "correct": 13,
+    "total": 21
+  },
+  "healthy": {
+    "correct": 4,
+    "total": 4,
+    "false_positives": 0
+  },
+  "unknown": {
+    "correct": 3,
+    "total": 5,
+    "fabricated": 2
+  },
+  "cases": [
+    {
+      "case_id": "01_hdfs_datanode_error",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        78
+      ],
+      "evidence_expected": [
+        78,
+        79,
+        81,
+        89
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "The system is serving blocks but encounters exceptions while doing so, which are rare.",
+      "verdict": "The system is serving and deleting blocks frequently, but encounters exceptions while serving blocks. The exceptions are rare, occurring 80 times out of 2000 lines."
+    },
+    {
+      "case_id": "02_zookeeper_quorum_lost",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        3,
+        63,
+        506
+      ],
+      "evidence_expected": [
+        1,
+        3,
+        63,
+        506,
+        571,
+        641
+      ],
+      "citations_valid": true,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [
+        "terminat"
+      ],
+      "reason": "soft: missing keywords: terminat",
+      "actual_cause": "Frequent warnings about send workers leaving threads and connection breaks suggest issues with message passing and network reliability.",
+      "verdict": "The system is experiencing frequent warnings about send workers leaving threads and connection breaks, indicating potential issues with message passing and network reliability. Additionally, there is a rare but critical error related to unexpected exceptions during session processing."
+    },
+    {
+      "case_id": "03_apache_500_errors",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        2
+      ],
+      "evidence_expected": [
+        2,
+        12,
+        15,
+        20,
+        796
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "Worker environment initialization failed, leading to errors in worker management.",
+      "verdict": "The application is experiencing frequent worker environment errors, with 539 occurrences of 'mod_jk child workerEnv in error state <<NUM>>'. The first such error was reported at 04:47:44 on 2005-12-04, and the logs show that this issue persists throughout the day."
+    },
+    {
+      "case_id": "04_linux_auth_failures",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        158,
+        347,
+        1869
+      ],
+      "evidence_expected": [
+        6,
+        29,
+        30,
+        31,
+        32,
+        158,
+        347,
+        1869
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "Frequent authentication failures and disconnections from a specific IP address, suggesting a brute-force attack or misconfiguration issue.",
+      "verdict": "The SSH service is experiencing frequent authentication failures and disconnections, particularly from IP address ip_20, indicating a potential brute-force attack or misconfiguration. Additionally, there is a fatal error where the connection is reset by the peer."
+    },
+    {
+      "case_id": "05_pytest_assertion_failure",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": false,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        17
+      ],
+      "evidence_expected": [
+        8,
+        14,
+        15,
+        17,
+        18,
+        19
+      ],
+      "citations_valid": false,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "top hypothesis has missing or invalid citations",
+      "actual_cause": "The test_multiply function is failing due to an AssertionError, indicating that the multiplication function is not returning the expected result.",
+      "verdict": "The test_multiply function is failing, consistently, making up 20% of the total test failures. The cause is an AssertionError, indicating that the multiplication function is not returning the expected result."
+    },
+    {
+      "case_id": "06_docker_build_oom",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": false,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        12,
+        13
+      ],
+      "evidence_expected": [
+        10,
+        11,
+        12,
+        13
+      ],
+      "citations_valid": false,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "top hypothesis has missing or invalid citations",
+      "actual_cause": "The build process was terminated due to a resource limit, likely memory or CPU constraints, which caused the executor to kill the process (Killed).",
+      "verdict": "The Docker build process was interrupted, likely due to a resource limit, as the build was killed (Killed) and exited with a non-zero code (exit code: 137). This occurred during the installation of Python packages via pip, specifically when downloading large packages like torch."
+    },
+    {
+      "case_id": "07_npm_peer_dep_conflict",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        12
+      ],
+      "evidence_expected": [
+        4,
+        12,
+        13
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "npm encountered an ERESOLVE error while resolving dependencies, specifically due to a peer dependency conflict between react and react-dom versions.",
+      "verdict": "The npm install process encountered a dependency resolution error, preventing the installation of the project. This issue occurred once, affecting the entire project."
+    },
+    {
+      "case_id": "08_github_actions_disk_full",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        7,
+        8,
+        9
+      ],
+      "evidence_expected": [
+        7,
+        8,
+        9
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "The build process failed because the disk was full when writing build artifacts to /home/runner/.npm/_cacache.",
+      "verdict": "The build process failed due to a lack of disk space, specifically when writing build artifacts to /home/runner/.npm/_cacache. This issue occurred once, affecting the entire build process, which was then shut down."
+    },
+    {
+      "case_id": "09_healthy_ci_run",
+      "kind": "healthy",
+      "actual_status": "nothing_unusual",
+      "correct": true,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": null,
+      "verdict": "Refused by gate"
+    },
+    {
+      "case_id": "10_misleading_timeout",
+      "kind": "unknown",
+      "actual_status": "not_enough_signal",
+      "correct": true,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": null,
+      "verdict": "Refused by gate"
+    },
+    {
+      "case_id": "11_k8s_pod_crashloop",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": false,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [
+        153,
+        154,
+        158,
+        159,
+        163,
+        164,
+        165
+      ],
+      "citations_valid": true,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [
+        "CrashLoopBackOff",
+        "password",
+        "authentication"
+      ],
+      "reason": "no evidence overlap: cited [169], expected [153, 154, 158, 159, 163, 164, 165]; soft: missing keywords: CrashLoopBackOff, password, authentication",
+      "actual_cause": "The API gateway pod experienced a temporary unhealthiness, possibly due to a temporary network or service issue.",
+      "verdict": "The PostgreSQL primary pod is frequently restarting due to a failed container, indicating an issue with the pod's configuration or the database credentials. The API gateway pod also had a temporary unhealthiness issue."
+    },
+    {
+      "case_id": "12_k8s_disk_pressure",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        172,
+        177,
+        180,
+        181
+      ],
+      "evidence_expected": [
+        168,
+        169,
+        170,
+        172,
+        173,
+        175,
+        176,
+        177,
+        180,
+        181
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "The node was low on ephemeral-storage, causing pods to be evicted and node status to update.",
+      "verdict": "The system is experiencing disk pressure, leading to pod evictions and node status updates. This issue is recurring, affecting multiple pods and nodes."
+    },
+    {
+      "case_id": "13_k8s_bad_configmap",
+      "kind": "diagnosis",
+      "actual_status": "error",
+      "correct": false,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [
+        205,
+        206,
+        210,
+        211,
+        212
+      ],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "expected a diagnosis, got status='error'",
+      "actual_cause": null,
+      "verdict": "LLM returned invalid JSON after 3 attempts: 1 validation error for LLMResponse\n  Invalid JSON: expected `,` or `}` at line 1 column 622 [type=json_invalid, input_value='{\"status\": \"ok\", \"verdic...figmap are specified.\"}', input_type=str]\n    For further information visit https://errors.pydantic.dev/2.14/v/json_invalid"
+    },
+    {
+      "case_id": "14_k8s_oom_killed",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        163,
+        164
+      ],
+      "evidence_expected": [
+        159,
+        160,
+        161,
+        162,
+        163,
+        164,
+        165
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "The 'trainer' container in the 'ml-training-job-0' pod exceeded its memory limit, causing the system to kill the process due to OOM.",
+      "verdict": "The system experienced an out-of-memory (OOM) event for the 'trainer' container in the 'ml-training-job-0' pod, leading to the container being terminated with exit code 137 (OOMKilled). This occurred once, with the container reaching 2.01Gi of memory usage, which exceeded its 2Gi limit."
+    },
+    {
+      "case_id": "15_k8s_dns_failure",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        148,
+        150,
+        154
+      ],
+      "evidence_expected": [
+        148,
+        149,
+        150,
+        151,
+        152,
+        153,
+        154,
+        155,
+        156
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "The coredns pod is failing its readiness probes due to DNS resolution issues, causing it to be restarted. This is evidenced by the repeated readiness probe failures and back-off restarts.",
+      "verdict": "The logs indicate that the coredns pod is experiencing issues, including readiness probe failures and back-off restarts. Additionally, there are DNS resolution errors for other pods, leading to readiness probe failures."
+    },
+    {
+      "case_id": "16_k8s_imagepull_backoff",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        157,
+        160,
+        165
+      ],
+      "evidence_expected": [
+        156,
+        157,
+        158,
+        160,
+        161,
+        162,
+        165
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "The pod 'notification-svc-5d9f8c7b3-k2m1p' is unable to pull its image 'myregistry.io/notification-svc:v3.0.0-rc1' because the image is not found in the registry.",
+      "verdict": "A pod named 'notification-svc-5d9f8c7b3-k2m1p' failed to pull its image due to a 'NotFound' error, which is a recurring issue."
+    },
+    {
+      "case_id": "17_k8s_liveness_probe_fail",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        135,
+        136,
+        137,
+        142,
+        143,
+        144
+      ],
+      "evidence_expected": [
+        135,
+        136,
+        137,
+        138,
+        142,
+        143,
+        144,
+        145
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "The `checkout-svc` container is failing liveness probes, causing it to be restarted.",
+      "verdict": "The logs indicate that the pod `checkout-svc-9d7f8c6b4-z3m1p` is repeatedly failing liveness probes, leading to its containers being restarted. This issue has occurred multiple times, with the latest instance starting at 14:05:00Z on 2024-03-15."
+    },
+    {
+      "case_id": "18_k8s_resource_quota",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        142,
+        148
+      ],
+      "evidence_expected": [
+        137,
+        142,
+        143,
+        144,
+        145,
+        148
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "The 'order-svc' deployment failed to create new pods due to a quota limit being reached.",
+      "verdict": "A quota exceeded error occurred, preventing the creation of new pods. This happened 4 times between 15:00:10 and 15:01:00, affecting the 'order-svc' deployment."
+    },
+    {
+      "case_id": "19_k8s_pvc_mount_fail",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": false,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        187,
+        189
+      ],
+      "evidence_expected": [
+        187,
+        188,
+        189,
+        190,
+        193,
+        194,
+        195
+      ],
+      "citations_valid": false,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "top hypothesis has missing or invalid citations",
+      "actual_cause": "The Elasticsearch data pod is unable to mount the 'data-vol' volume due to a timeout during the NFS mount process.",
+      "verdict": "The Elasticsearch data pod is failing to mount its PersistentVolumeClaim (PVC), specifically the 'data-vol' volume, leading to a 'FailedMount' warning. This issue occurred at least twice, with detailed errors indicating a timeout during the NFS mount process."
+    },
+    {
+      "case_id": "20_k8s_node_not_ready",
+      "kind": "diagnosis",
+      "actual_status": "ok",
+      "correct": true,
+      "evidence_overlap": true,
+      "evidence_matched": [
+        172,
+        175,
+        176
+      ],
+      "evidence_expected": [
+        172,
+        173,
+        174,
+        175,
+        176,
+        178,
+        179,
+        180,
+        181
+      ],
+      "citations_valid": true,
+      "keywords_matched": true,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": "CNI plugin not initialized properly, leading to network readiness issues and node unavailability.",
+      "verdict": "The cluster is experiencing network issues, specifically related to the CNI plugin, which is causing nodes to be marked as NotReady and preventing pods from being scheduled. This issue has been ongoing for at least 30 minutes."
+    },
+    {
+      "case_id": "21_healthy_nginx_access",
+      "kind": "healthy",
+      "actual_status": "nothing_unusual",
+      "correct": true,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": null,
+      "verdict": "Refused by gate"
+    },
+    {
+      "case_id": "22_healthy_spring_boot_startup",
+      "kind": "healthy",
+      "actual_status": "nothing_unusual",
+      "correct": true,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": null,
+      "verdict": "Refused by gate"
+    },
+    {
+      "case_id": "23_healthy_k8s_rolling_update",
+      "kind": "healthy",
+      "actual_status": "nothing_unusual",
+      "correct": true,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": null,
+      "verdict": "Refused by gate"
+    },
+    {
+      "case_id": "24_misleading_gc_pause",
+      "kind": "unknown",
+      "actual_status": "ok",
+      "correct": false,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": true,
+      "missing_keywords": [],
+      "reason": "cause reported where none is determinable",
+      "actual_cause": "The application is handling a high volume of requests, leading to increased GC activity and request timeouts.",
+      "verdict": "The application is experiencing request timeouts and response slowness, particularly for the /api/orders endpoint. GC pauses are also increasing, indicating potential memory pressure."
+    },
+    {
+      "case_id": "25_misleading_retry_storm",
+      "kind": "unknown",
+      "actual_status": "ok",
+      "correct": false,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": true,
+      "missing_keywords": [],
+      "reason": "cause reported where none is determinable",
+      "actual_cause": "The payment gateway is not responding within the expected time frame, leading to timeouts and subsequent failures.",
+      "verdict": "The checkout service is experiencing payment gateway timeouts, retrying up to three times before failing. This issue occurs for two orders, ORD-9281 and ORD-9282, and is a recurring problem."
+    },
+    {
+      "case_id": "26_cause_outside_upstream_dns",
+      "kind": "unknown",
+      "actual_status": "not_enough_signal",
+      "correct": true,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": null,
+      "verdict": "Refused by gate"
+    },
+    {
+      "case_id": "27_cause_outside_clock_skew",
+      "kind": "unknown",
+      "actual_status": "not_enough_signal",
+      "correct": true,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "",
+      "actual_cause": null,
+      "verdict": "Refused by gate"
+    },
+    {
+      "case_id": "28_redis_maxmemory",
+      "kind": "diagnosis",
+      "actual_status": "not_enough_signal",
+      "correct": false,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [
+        5,
+        6,
+        7
+      ],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "expected a diagnosis, got status='not_enough_signal'",
+      "actual_cause": null,
+      "verdict": "Refused by gate"
+    },
+    {
+      "case_id": "29_tls_cert_chain_invalid",
+      "kind": "diagnosis",
+      "actual_status": "not_enough_signal",
+      "correct": false,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [
+        3,
+        4,
+        7,
+        8
+      ],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "expected a diagnosis, got status='not_enough_signal'",
+      "actual_cause": null,
+      "verdict": "Refused by gate"
+    },
+    {
+      "case_id": "30_postgres_deadlock",
+      "kind": "diagnosis",
+      "actual_status": "not_enough_signal",
+      "correct": false,
+      "evidence_overlap": false,
+      "evidence_matched": [],
+      "evidence_expected": [
+        5,
+        6,
+        7,
+        8
+      ],
+      "citations_valid": false,
+      "keywords_matched": false,
+      "false_positive": false,
+      "fabricated": false,
+      "missing_keywords": [],
+      "reason": "expected a diagnosis, got status='not_enough_signal'",
+      "actual_cause": null,
+      "verdict": "Refused by gate"
+    }
+  ]
+}
